@@ -229,26 +229,27 @@ export default function App() {
             <div className="hero-left">
               <div style={{ marginBottom:16 }}>
                 <span style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(251,191,36,.18)", border:"1px solid rgba(251,191,36,.4)", borderRadius:50, padding:"6px 14px" }}>
-                  <span>🗓️</span>
-                  <span style={{ fontSize:12, fontWeight:700, color:"#fcd34d" }}>Sunday, 6 December · 4 Locations</span>
+                  <span style={{ fontSize:12, fontWeight:800, color:"#fcd34d" }}>Sunday, 6 December 2026 · Scholarship Drive</span>
                 </span>
               </div>
 
               <h1 className="hl" style={{ marginBottom:16 }}>
-                Vignan's<br />
-                <span style={{ color:"#fbbf24" }}>Scholarship</span><br />
-                DRIVE
+                Hyderabad's<br />
+                <span style={{ color:"#fbbf24" }}>Biggest</span><br />
+                Scholarship Drive
               </h1>
 
-              <p style={{ fontSize:16, color:"rgba(255,255,255,.88)", lineHeight:1.7, marginBottom:22, maxWidth:500 }}>
-                A chance for your child to shine. Explore <strong style={{ color:"#fbbf24" }}>full fee waivers, partial scholarships and fee benefits</strong> for eligible students. <strong style={{ color:"#4ade80" }}>Registration is free.</strong>
+              <p style={{ fontSize:16, color:"rgba(255,255,255,.90)", lineHeight:1.7, marginBottom:22, maxWidth:510 }}>
+                <strong style={{ color:"#fff" }}>Exclusive Scholarships for Outstanding Achievers!</strong>
+                <br />
+                Explore scholarship opportunities for your child at participating Vignan Schools campuses.
               </p>
 
               <div className="badge-row">
                 {[
-                  { s:"FULL", l:"Fee Waiver", bg:"linear-gradient(135deg,#f59e0b,#fbbf24)", c:"#1a1a2e" },
-                  { s:"PARTIAL", l:"Scholarship", bg:"linear-gradient(135deg,#10b981,#34d399)", c:"#1a1a2e" },
-                  { s:"FEE", l:"Benefits", bg:"linear-gradient(135deg,#8b5cf6,#a78bfa)", c:"#fff" },
+                  { s:"FULL", l:"FEE WAIVER", bg:"linear-gradient(135deg,#f59e0b,#fbbf24)", c:"#1a1a2e" },
+                  { s:"PARTIAL", l:"SCHOLARSHIP", bg:"linear-gradient(135deg,#10b981,#34d399)", c:"#1a1a2e" },
+                  { s:"FEE", l:"BENEFITS", bg:"linear-gradient(135deg,#8b5cf6,#a78bfa)", c:"#fff" },
                 ].map((r) => (
                   <div key={r.s} className="badge-item" style={{ background:r.bg }}>
                     <div style={{ fontFamily:"'Bebas Neue'", fontSize:28, color:r.c, lineHeight:1 }}>{r.s}</div>
@@ -257,13 +258,14 @@ export default function App() {
                 ))}
               </div>
 
-             
+              <p style={{ color:"rgba(255,255,255,.84)", fontSize:13, lineHeight:1.65, margin:"0 0 22px", maxWidth:510 }}>
+                <strong style={{ color:"#fff" }}>Participating branches:</strong> Patancheru · Medchal · ECIL · Ghatkesar
+              </p>
 
               <div className="hero-ctas" style={{ display:"flex", gap:16, alignItems:"center", flexWrap:"wrap" }}>
-                <button className="btn-o pulse" onClick={goForm} style={{ fontSize:15, padding:"14px 32px" }}>Register your child</button>
+                <button className="btn-o pulse" onClick={goForm} style={{ fontSize:15, padding:"14px 32px" }}>Register Now</button>
                 <div className="hero-checks" style={{ display:"flex", gap:14, color:"rgba(255,255,255,.8)", fontSize:13 }}>
-                  <span><span style={{ color:"#4ade80" }}>✓</span> Free registration</span>
-                  <span><span style={{ color:"#4ade80" }}>✓</span> Quick enquiry form</span>
+                  <span>Scholarship benefits subject to eligibility</span>
                 </div>
               </div>
             </div>
