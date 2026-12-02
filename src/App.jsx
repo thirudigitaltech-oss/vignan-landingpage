@@ -1,243 +1,521 @@
-import { useEffect, useState } from "react";
-
-/*
-  VIGNAN SCHOOLS — SCHOLARSHIP DRIVE | 06 DECEMBER 2026
-  Replace your existing src/App.jsx with this complete file.
-  Place scholarship-student.webp inside your project's public/ folder.
-  Original Google Apps Script endpoint retained from supplied code.
-*/
+import { useState, useEffect } from "react";
 
 const SHEET_URL = "https://script.google.com/macros/s/AKfycbwVyHjKILC9tpbaKKpq7XES0mt6o9ZyFvhZfix8R2wm0E9aiqz1gLlC4o7dljFEjdoi/exec";
-const PHONE = "9701933455";
+
 const BRANCHES = [
-  { name: "Patancheru", address: "Chinna Kanjarla, Doultabad Road, Patancheru", label: "Vignan Vidyalayam" },
-  { name: "Medchal", address: "Court Road, Medchal", label: "Vignan Global Gen School" },
-  { name: "ECIL", address: "Lotus Colony, Shiva Sai Enclave, ECIL", label: "Vignan Global Gen School" },
-  { name: "Ghatkesar", address: "Kondapur Village, Ghatkesar Mandal", label: "Vignan School, Ghatkesar" },
+  { name: "ECIL", full: "Vignan School – ECIL", address: "Lotus Colony, Shiva Sai Enclave, ECIL, Telangana 500083", phone: "+91 97019 33455", qr: "/Ecil Location.png" },
+  { name: "Patancheru", full: "Vignan School – Patancheru", address: "Chinna Kanjarla, Doultabad Road, Patancheru, Telangana 502319", phone: "+91 97019 33455", qr: "/Patancheru Location.png" },
+  { name: "Medchal", full: "Vignan School – Medchal", address: "Near Santha Bio Tech, Court Road, Medchal, Telangana 501401", phone: "+91 97019 33455", qr: "/Medchal Location.png" },
+  { name: "Ghatkesar-PPN", full: "Vignan School – Ghatkesar PPN", address: "Kondapur Village, Ghatkesar Mandal, Ranga Reddy District, Telangana 501301", phone: "+91 97019 33455", qr: "/Ghatkesar Location.png" },
+  { name: "WON-Ghatkesar", full: "Vignan School – WOS Ghatkesar", address: "Ghatkesar Mandal & Post, Kondapur, Hyderabad, Telangana 501301", phone: "+91 97019 33455", qr: "/Ghatkesar Location.png" },
 ];
-const SCHOLARSHIPS = [
-  { no: "01", title: "Full Fee Waiver", description: "For outstanding performers, subject to scholarship eligibility and terms.", tone: "gold" },
-  { no: "02", title: "Partial Scholarship", description: "Scholarship support for eligible students based on their performance.", tone: "mint" },
-  { no: "03", title: "Fee Benefits", description: "Additional fee benefits may be available as per the scholarship criteria.", tone: "lavender" },
-];
+
 const FAQS = [
-  { q: "When is the Scholarship Drive?", a: "Sunday, 6 December 2026." },
-  { q: "Which branches are participating?", a: "Patancheru, Medchal, ECIL and Ghatkesar." },
-  { q: "What scholarship benefits are available?", a: "Full fee waivers, partial scholarships and fee benefits. Awards are subject to eligibility, assessment and the school's terms." },
-  { q: "How can I register my child?", a: "Fill in the registration form on this page. For assistance, call 97019 33455." },
+  { q: "Is the registration free?", a: "Yes. Registration for the scholarship drive is free." },
+  { q: "Who is eligible for the scholarship test?", a: "Students from Grades 1 to 9 are eligible." },
+  { q: "Which branches are included?", a: "ECIL, Patancheru, Medchal, and Ghatkesar." },
+  { q: "When will results be announced?", a: "The school will inform registered parents about the result timeline." },
+  { q: "How will scholarships be applied?", a: "Benefits are subject to the scholarship terms shared by the school." },
+];
+
+const TESTIMONIALS = [
+  { name: "Register", grade: "Step 1", text: "Fill in your child’s details and choose your preferred campus.", initials: "01" },
+  { name: "Attend", grade: "Step 2", text: "Our team will share the information you need for the scholarship drive.", initials: "02" },
+  { name: "Explore", grade: "Step 3", text: "Find out which scholarship benefits your child may be eligible for.", initials: "03" },
 ];
 
 export default function App() {
+  const [openFaq, setOpenFaq] = useState(null);
   const [form, setForm] = useState({ name: "", parent: "", phone: "", grade: "", branch: "" });
+  const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState("");
-  const [error, setError] = useState("");
-  const [openFaq, setOpenFaq] = useState(-1);
-  const [menuSolid, setMenuSolid] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setMenuSolid(window.scrollY > 30);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
+    const onScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  function goForm(branch = "") {
-    if (branch) setForm(current => ({ ...current, branch }));
-    document.getElementById("reg-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
 
-  async function submit(e) {
-    e.preventDefault();
-    setError("");
-    setStatus("");
-    if (!form.name.trim() || !form.phone.trim() || !form.grade || !form.branch) {
-      setError("Please complete all required fields.");
-      return;
-    }
-    if (!/^[6-9]\d{9}$/.test(form.phone.trim())) {
-      setError("Please enter a valid 10-digit mobile number.");
+  const submit = async () => {
+    if (!form.name || !form.phone || !form.grade || !form.branch) {
+      alert("Please fill all required fields!");
       return;
     }
     setLoading(true);
     try {
       const params = new URLSearchParams({
-        name: form.name.trim(),
-        parent: form.parent.trim(),
-        phone: form.phone.trim(),
+        name: form.name,
+        parent: form.parent,
+        phone: form.phone,
         grade: form.grade,
-        branch: form.branch,
+        branch: form.branch.trim().replace(/\s+/g, ' '),
       });
-      // Existing Google Apps Script uses GET + no-cors. Browser cannot verify
-      // actual sheet insertion with an opaque response; confirmation is not guaranteed.
-      await fetch(`${SHEET_URL}?${params}`, { method: "GET", mode: "no-cors" });
-      setStatus("Your registration request has been sent. Please contact the school if you need confirmation.");
-    } catch (err) {
-      setError("Unable to send your registration. Please call us and we'll help you register.");
-    } finally {
-      setLoading(false);
-    }
-  }
+      await fetch(SHEET_URL + "?" + params.toString(), {
+        method: "GET",
+        mode: "no-cors",
+      });
+    } catch (err) {}
+    setLoading(false);
+    setSubmitted(true);
+  };
 
-  return <div className="vs-scholarship">
-    <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
-      .vs-scholarship{--navy:#1833a2;--deep:#16256e;--pink:#94177e;--hot:#df2a98;--ink:#17213b;--muted:#59647a;--line:#e6e9f1;font-family:'DM Sans',Arial,sans-serif;color:var(--ink);background:#fff;overflow-x:hidden}
-      .vs-scholarship *{box-sizing:border-box}
-      .vs-scholarship button,.vs-scholarship input,.vs-scholarship select{font:inherit}
-      .vs-scholarship button{cursor:pointer}
-      .vs-scholarship h1,.vs-scholarship h2,.vs-scholarship h3,.vs-scholarship p{margin:0}
-      .vs-scholarship a{text-decoration:none}
-      .vs-scholarship .wrap{width:min(1180px,calc(100% - 44px));margin:auto}
-      .vs-scholarship .nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(16px);border-bottom:1px solid #e7eaf1;padding:14px 0;transition:box-shadow .2s}
-      .vs-scholarship .nav.solid{box-shadow:0 8px 24px rgba(17,32,80,.08)}
-      .vs-scholarship .nav-inner{display:flex;align-items:center;justify-content:space-between;gap:16px}
-      .vs-scholarship .brand{display:flex;align-items:center;gap:11px;font-family:Outfit,sans-serif;font-weight:800;font-size:20px;color:var(--deep);letter-spacing:-.4px}
-      .vs-scholarship .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,var(--navy),var(--pink));color:white;font-size:22px}
-      .vs-scholarship .brand small{display:block;font-size:10px;letter-spacing:2px;font-weight:700;color:var(--muted);margin-top:-3px}
-      .vs-scholarship .nav-links{display:flex;align-items:center;gap:22px}
-      .vs-scholarship .nav-links>a{color:var(--ink);font-size:13px;font-weight:700}
-      .vs-scholarship .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 22px;border-radius:9px;border:1px solid transparent;background:var(--pink);color:#fff;font-weight:800;font-size:13px;line-height:1.3;transition:transform .2s,background .2s,box-shadow .2s}
-      .vs-scholarship .btn:hover{transform:translateY(-2px);background:#791169;box-shadow:0 10px 24px rgba(148,23,126,.2)}
-      .vs-scholarship .btn-outline{background:white;color:var(--deep);border-color:#cbd4ef}
-      .vs-scholarship .btn-outline:hover{background:#f4f6ff;color:var(--deep)}
-      .vs-scholarship .hero{background:#f5f7fd;position:relative;padding:72px 0 60px;overflow:hidden}
-      .vs-scholarship .hero:before{content:'';position:absolute;width:520px;height:520px;right:-260px;top:-230px;background:#e8eafe;border-radius:50%;filter:blur(7px)}
-      .vs-scholarship .hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:55px}
-      .vs-scholarship .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--pink);font-size:12px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;margin-bottom:20px}
-      .vs-scholarship .eyebrow:before{content:'';display:block;width:20px;height:3px;background:var(--pink);border-radius:8px}
-      .vs-scholarship .hero h1{font-family:Outfit,sans-serif;font-size:clamp(40px,4.9vw,68px);line-height:1.07;letter-spacing:-2.3px;font-weight:800;color:var(--deep);max-width:670px}
-      .vs-scholarship .hero h1 em{font-style:normal;color:var(--pink)}
-      .vs-scholarship .hero-lead{font-size:17px;line-height:1.75;color:#47536d;max-width:520px;margin-top:20px}
-      .vs-scholarship .hero-date{display:inline-flex;align-items:center;gap:10px;margin:26px 0 30px;padding:11px 16px;border-radius:8px;background:#fff;border:1px solid #e0e4f0;color:var(--deep);font-weight:800;font-size:14px}
-      .vs-scholarship .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
-      .vs-scholarship .hero-photo{position:relative;min-height:490px;display:flex;justify-content:center;align-items:flex-end}
-      .vs-scholarship .photo-back{position:absolute;inset:30px 4px 6px 30px;background:#e5eaff;border-radius:220px 220px 22px 22px}
-      .vs-scholarship .hero-photo img{position:relative;display:block;width:100%;height:480px;object-fit:cover;object-position:center top;border-radius:220px 220px 22px 22px;box-shadow:0 25px 50px rgba(23,40,97,.15)}
-      .vs-scholarship .image-note{position:absolute;bottom:22px;left:-25px;max-width:220px;padding:16px 17px;background:#fff;border-radius:12px;box-shadow:0 14px 36px rgba(22,36,93,.13);font-size:13px;line-height:1.5;font-weight:700;color:var(--ink)}
-      .vs-scholarship .image-note strong{display:block;color:var(--pink);font-size:15px;margin-bottom:3px}
-      .vs-scholarship .micro{display:flex;flex-wrap:wrap;gap:15px;margin-top:25px;color:#5f6981;font-size:12px;font-weight:700}
-      .vs-scholarship .micro span:before{content:'✓';color:#159c67;margin-right:6px}
-      .vs-scholarship .section{padding:85px 0}
-      .vs-scholarship .section-soft{background:#fafbff}
-      .vs-scholarship .center{text-align:center}
-      .vs-scholarship .section-title{font-family:Outfit,sans-serif;font-size:clamp(30px,3vw,43px);font-weight:800;letter-spacing:-1.2px;line-height:1.2;color:var(--deep);margin-bottom:12px}
-      .vs-scholarship .section-copy{font-size:15px;color:var(--muted);line-height:1.75;max-width:650px;margin:0 auto}
-      .vs-scholarship .rewards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:38px}
-      .vs-scholarship .reward{border:1px solid #e4e7ef;border-radius:16px;padding:28px;background:#fff;min-height:225px;box-shadow:0 5px 25px rgba(18,38,91,.035)}
-      .vs-scholarship .reward .reward-no{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;font-size:16px;font-weight:800;margin-bottom:21px}
-      .vs-scholarship .reward.gold .reward-no{background:#fff0c9;color:#ac6900}
-      .vs-scholarship .reward.mint .reward-no{background:#d6f7e7;color:#098353}
-      .vs-scholarship .reward.lavender .reward-no{background:#eee5ff;color:#7842ba}
-      .vs-scholarship .reward h3{font-family:Outfit,sans-serif;font-size:22px;color:var(--deep);margin-bottom:9px}
-      .vs-scholarship .reward p{font-size:13px;line-height:1.7;color:var(--muted)}
-      .vs-scholarship .campus-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:36px}
-      .vs-scholarship .campus{border:1px solid #e2e7f2;border-radius:13px;background:white;padding:25px 19px;display:flex;flex-direction:column;gap:8px}
-      .vs-scholarship .campus .campus-tag{font-size:11px;letter-spacing:.5px;font-weight:800;color:var(--pink);text-transform:uppercase}
-      .vs-scholarship .campus h3{font-family:Outfit,sans-serif;font-size:21px;color:var(--deep)}
-      .vs-scholarship .campus p{font-size:12px;color:var(--muted);line-height:1.7;flex:1}
-      .vs-scholarship .campus button{border:0;background:transparent;color:var(--pink);font-weight:800;text-align:left;padding:8px 0 0;font-size:12px}
-      .vs-scholarship .form-zone{background:linear-gradient(130deg,#172a80 0%,#263da8 100%);padding:78px 0}
-      .vs-scholarship .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
-      .vs-scholarship .form-intro{color:white}
-      .vs-scholarship .form-intro .eyebrow{color:#ffd0f1}
-      .vs-scholarship .form-intro .eyebrow:before{background:#ffd0f1}
-      .vs-scholarship .form-intro h2{font-family:Outfit,sans-serif;font-size:clamp(32px,3.5vw,47px);line-height:1.15;letter-spacing:-1px;margin-bottom:19px}
-      .vs-scholarship .form-intro p{color:#e0e6ff;font-size:15px;line-height:1.8;max-width:430px}
-      .vs-scholarship .form-steps{display:grid;gap:12px;margin-top:26px;font-size:13px;font-weight:700;color:#fff}
-      .vs-scholarship .form-steps span{display:flex;align-items:center;gap:12px}
-      .vs-scholarship .form-steps b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.15)}
-      .vs-scholarship .form-card{background:white;border-radius:18px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.12);scroll-margin-top:100px}
-      .vs-scholarship .form-card h3{font-family:Outfit,sans-serif;font-size:25px;color:var(--deep);margin-bottom:7px}
-      .vs-scholarship .form-card>p{font-size:13px;line-height:1.6;color:var(--muted);margin-bottom:21px}
-      .vs-scholarship .fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-      .vs-scholarship label{font-size:11px;font-weight:800;color:#36415b;display:flex;flex-direction:column;gap:6px}
-      .vs-scholarship input,.vs-scholarship select{display:block;width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid #d7ddeb;background:#fff;color:#17213b;border-radius:8px;font-size:13px;outline:none}
-      .vs-scholarship input:focus,.vs-scholarship select:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(148,23,126,.08)}
-      .vs-scholarship .full{grid-column:1/-1}
-      .vs-scholarship .submit{width:100%;margin-top:17px;min-height:49px}
-      .vs-scholarship .submit:disabled{opacity:.6;cursor:wait}
-      .vs-scholarship .legal-note{color:#8790a1;font-size:11px;line-height:1.6;margin-top:13px}
-      .vs-scholarship .form-message{font-size:12px;line-height:1.5;padding:11px;border-radius:7px;margin-top:12px}
-      .vs-scholarship .form-message.ok{background:#e9faf0;color:#15683b}
-      .vs-scholarship .form-message.bad{background:#fff0f0;color:#a11c28}
-      .vs-scholarship .faq-list{max-width:780px;margin:33px auto 0}
-      .vs-scholarship .faq{border-bottom:1px solid #e1e5ed}
-      .vs-scholarship .faq button{display:flex;align-items:center;justify-content:space-between;gap:15px;border:none;width:100%;text-align:left;background:transparent;color:var(--deep);font-weight:800;font-size:15px;padding:20px 0}
-      .vs-scholarship .faq button span:last-child{font-size:22px;color:var(--pink)}
-      .vs-scholarship .faq p{color:var(--muted);font-size:14px;line-height:1.75;padding:0 0 18px}
-      .vs-scholarship .footer{background:#111d53;color:#d8def7;padding:30px 0}
-      .vs-scholarship .footer-inner{display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap;font-size:12px;line-height:1.8}
-      .vs-scholarship .footer a{color:white;font-weight:800}
-      .vs-scholarship .mobile-cta{display:none}
-      @media(max-width:1020px){.vs-scholarship .hero-grid{gap:32px}.vs-scholarship .hero h1{font-size:47px}.vs-scholarship .campus-grid{grid-template-columns:repeat(2,1fr)}.vs-scholarship .form-grid{gap:35px}}
-      @media(max-width:760px){.vs-scholarship .nav-links>a{display:none}.vs-scholarship .nav{padding:10px 0}.vs-scholarship .brand{font-size:17px}.vs-scholarship .brand-mark{width:32px;height:32px}.vs-scholarship .nav-links .btn{padding:10px 12px;font-size:12px}.vs-scholarship .hero{padding:45px 0 55px}.vs-scholarship .hero-grid{grid-template-columns:1fr}.vs-scholarship .hero h1{font-size:clamp(36px,8.6vw,55px);letter-spacing:-1.3px}.vs-scholarship .hero-photo{min-height:0;max-width:450px;width:90%;margin:20px auto 0}.vs-scholarship .hero-photo img{height:380px}.vs-scholarship .image-note{left:-10px}.vs-scholarship .section{padding:60px 0}.vs-scholarship .rewards{grid-template-columns:1fr;gap:13px}.vs-scholarship .reward{min-height:0;padding:22px}.vs-scholarship .form-grid{grid-template-columns:1fr;gap:28px}.vs-scholarship .form-zone{padding:60px 0}.vs-scholarship .mobile-cta{display:block;position:fixed;z-index:30;bottom:0;left:0;right:0;padding:10px 18px;background:#fff;border-top:1px solid #e5e8ee;box-shadow:0 -8px 28px rgba(0,0,0,.06)}.vs-scholarship .mobile-cta .btn{width:100%}.vs-scholarship .footer{padding-bottom:95px}}
-      @media(max-width:480px){.vs-scholarship .wrap{width:calc(100% - 30px)}.vs-scholarship .hero-actions{flex-direction:column;align-items:stretch}.vs-scholarship .hero-actions .btn{width:100%}.vs-scholarship .hero-photo img{height:320px}.vs-scholarship .campus-grid{grid-template-columns:1fr}.vs-scholarship .form-card{padding:22px 17px}.vs-scholarship .fields{grid-template-columns:1fr}}
-      @media(prefers-reduced-motion:reduce){.vs-scholarship *, .vs-scholarship *:before,.vs-scholarship *:after{transition:none!important;scroll-behavior:auto!important}}
-    `}</style>
+  const goForm = () => document.getElementById("reg-form")?.scrollIntoView({ behavior: "smooth" });
 
-    <nav className={`nav ${menuSolid ? "solid" : ""}`}>
-      <div className="wrap nav-inner">
-        <a className="brand" href="https://vignanschools.org/" aria-label="Vignan Schools home">
-          <span className="brand-mark" aria-hidden="true">✦</span><span>VIGNAN <small>SCHOOLS</small></span>
-        </a>
-        <div className="nav-links"><a href="#scholarships">Scholarships</a><a href="#campuses">Participating Campuses</a><button className="btn" type="button" onClick={() => goForm()}>Register Now →</button></div>
-      </div>
-    </nav>
+  return (
+    <>
+      <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet" />
+      <style>{`
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { overflow-x: hidden; }
+        #root { width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
 
-    <main>
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <div>
-            <span className="eyebrow">Vignan Schools Hyderabad</span>
-            <h1>Every big dream deserves <em>a chance.</em></h1>
-            <p className="hero-lead">Hyderabad's Biggest Scholarship Drive. An opportunity for young achievers to be recognised and take their next step with confidence.</p>
-            <div className="hero-date"><span aria-hidden="true">📅</span> Sunday, 6 December 2026</div>
-            <div className="hero-actions"><button type="button" className="btn" onClick={() => goForm()}>Register Your Child <span aria-hidden="true">→</span></button><a href={`tel:+91${PHONE}`} className="btn btn-outline">Talk to Admissions</a></div>
-            <div className="micro"><span>Full Fee Waiver</span><span>Partial Scholarship</span><span>Fee Benefits</span></div>
-          </div>
-          <div className="hero-photo">
-            <div className="photo-back" aria-hidden="true" />
-            <img src="/scholarship-student.webp" alt="Student concentrating on her schoolwork" />
-            <div className="image-note"><strong>Your potential matters.</strong>Explore scholarship opportunities across four participating campuses.</div>
-          </div>
-        </div>
-      </section>
+        :root {
+          --blue: #1a56db;
+          --dark: #0a1f6e;
+          --orange: #f97316;
+          --red: #dc2626;
+          --yellow: #fbbf24;
+          --font: 'Nunito', sans-serif;
+          --display: 'Bebas Neue', sans-serif;
+        }
 
-      <section id="scholarships" className="section">
-        <div className="wrap"><div className="center"><span className="eyebrow">Recognition for effort and achievement</span><h2 className="section-title">Scholarships that open doors</h2><p className="section-copy">Different students shine in different ways. Our Scholarship Drive offers a chance to explore meaningful fee support based on the school's assessment and eligibility criteria.</p></div>
-          <div className="rewards">{SCHOLARSHIPS.map(r => <article className={`reward ${r.tone}`} key={r.title}><span className="reward-no">{r.no}</span><h3>{r.title}</h3><p>{r.description}</p></article>)}</div>
-        </div>
-      </section>
+        .app { width: 100%; overflow-x: hidden; font-family: var(--font); color: #1a1a2e; background: #f0f4ff; }
 
-      <section id="campuses" className="section section-soft">
-        <div className="wrap"><div className="center"><span className="eyebrow">Participating locations</span><h2 className="section-title">Find your nearest Vignan campus</h2><p className="section-copy">The Scholarship Drive is applicable only at the four branches listed below.</p></div>
-          <div className="campus-grid">{BRANCHES.map(b => <article className="campus" key={b.name}><span className="campus-tag">{b.label}</span><h3>{b.name}</h3><p>{b.address}, Telangana</p><button type="button" onClick={() => goForm(b.name)}>Register at {b.name} →</button></article>)}</div>
-        </div>
-      </section>
+        .nav {
+          position: fixed; top: 0; left: 0; width: 100%; z-index: 999;
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 12px 20px; transition: all 0.3s;
+        }
+        .nav.solid { background: rgba(255,255,255,0.97); box-shadow: 0 2px 20px rgba(0,0,0,0.08); }
+        .nav-logo-name { font-weight: 20; font-size: 15px; color: #fff; line-height: 1.2; }
+        .nav-logo-sub  { font-size: 11px; color: rgba(255,255,255,0.7); }
+        .nav.solid .nav-logo-name { color: #1a1a2e; }
+        .nav.solid .nav-logo-sub  { color: #6b7280; }
 
-      <section className="form-zone" aria-label="Scholarship Drive registration">
-        <div className="wrap form-grid">
-          <div className="form-intro"><span className="eyebrow">Take the first step</span><h2>Help your child's potential go further.</h2><p>Register your interest for the Scholarship Drive on Sunday, 6 December 2026. Our admissions team can guide you through the process and participating campuses.</p><div className="form-steps"><span><b>1</b> Enter your child's details</span><span><b>2</b> Select a participating campus</span><span><b>3</b> Submit your registration request</span></div></div>
-          <form id="reg-form" className="form-card" onSubmit={submit}><h3>Register your child</h3><p>Share a few details to get started. Fields marked * are required.</p>
-            <div className="fields">
-              <label className="full">Student's full name *<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Enter student's name" /></label>
-              <label className="full">Parent's name<input value={form.parent} onChange={e => setForm({...form,parent:e.target.value})} placeholder="Enter parent's name" /></label>
-              <label className="full">Mobile number *<input type="tel" inputMode="numeric" maxLength={10} required value={form.phone} onChange={e => setForm({...form,phone:e.target.value})} placeholder="10-digit mobile number" /></label>
-              <label>Grade *<select required value={form.grade} onChange={e => setForm({...form,grade:e.target.value})}><option value="">Select grade</option>{Array.from({length:9},(_,i)=>`Grade ${i+1}`).map(g=><option key={g} value={g}>{g}</option>)}</select></label>
-              <label>Branch *<select required value={form.branch} onChange={e => setForm({...form,branch:e.target.value})}><option value="">Select branch</option>{BRANCHES.map(b=><option key={b.name} value={b.name}>{b.name}</option>)}</select></label>
+        .btn-o {
+          background: #f05a28;
+          color: #fff; border: none; border-radius: 50px;
+          font-family: var(--font); font-weight: 700; cursor: pointer;
+          transition: transform .18s, box-shadow .18s;
+          box-shadow: 0 4px 12px rgba(12,31,110,.14);
+        }
+        .btn-o:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(12,31,110,.18); }
+        .btn-b {
+          background: #2448b2;
+          color: #fff; border: none; border-radius: 50px; width: 100%;
+          font-family: var(--font); font-weight: 700; cursor: pointer;
+          transition: transform .18s, box-shadow .18s;
+          box-shadow: 0 4px 12px rgba(26,86,219,.16);
+        }
+        .btn-b:hover { transform: translateY(-2px); }
+        .btn-b:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        @keyframes pulse {
+          0%,100% { box-shadow: 0 4px 12px rgba(12,31,110,.14); }
+          50%      { box-shadow: 0 6px 36px rgba(249,115,22,.72), 0 0 0 6px rgba(249,115,22,.14); }
+        }
+        .pulse { animation: none; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner {
+          display: inline-block; width: 16px; height: 16px;
+          border: 2px solid rgba(255,255,255,0.4);
+          border-top-color: #fff; border-radius: 50%;
+          animation: spin 0.7s linear infinite;
+          vertical-align: middle; margin-right: 8px;
+        }
+
+        .hero { width: 100%; background: linear-gradient(150deg, var(--dark) 0%, var(--blue) 58%, #1e3a8a 100%); padding-top: 70px; position: relative; overflow: hidden; }
+
+        .hero-grid {
+          width: 100%; max-width: 1300px; margin: 0 auto;
+          padding: 56px 60px 52px;
+          display: grid; grid-template-columns: 1fr 420px; gap: 56px; align-items: start;
+        }
+
+        .hl { font-family: var(--display); font-size: 70px; line-height: 0.95; letter-spacing: 2px; color: #fff; }
+
+        .badge-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+        .badge-item { border-radius: 14px; padding: 12px 20px; text-align: center; min-width: 110px; }
+
+        .cd-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .cd-box { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); border-radius: 11px; padding: 10px 13px; text-align: center; min-width: 65px; }
+
+        .stats { width: 100%; background: rgba(0,0,0,.22); border-top: 1px solid rgba(255,255,255,.1); display: flex; flex-wrap: wrap; justify-content: space-around; gap: 10px; padding: 22px 20px; }
+
+        .fcard { background: #fff; border-radius: 22px; padding: 38px 28px 28px; box-shadow: 0 28px 80px rgba(0,0,0,.3); position: relative; }
+        .fi { width: 100%; padding: 13px 15px; border: 2px solid #dbeafe; border-radius: 10px; font-size: 15px; font-family: var(--font); color: #1a1a2e; background: #fff; outline: none; appearance: none; transition: border-color .2s; margin-bottom: 0; }
+        .fi:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,86,219,.12); }
+
+        .sec { width: 100%; padding: 72px 20px; }
+        .sec-in { max-width: 1200px; margin: 0 auto; }
+        .sec-hd { text-align: center; margin-bottom: 44px; }
+        .st { font-family: var(--display); font-size: 44px; letter-spacing: 1px; display: block; }
+        .pill-b { display: inline-block; background: #dbeafe; color: var(--blue); border-radius: 50px; padding: 6px 18px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+        .pill-w { display: inline-block; background: rgba(255,255,255,.16); color: #fff; border-radius: 50px; padding: 6px 18px; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+
+        .g3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
+        .g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; }
+        .g5 { display: grid; grid-template-columns: repeat(5,1fr); gap: 16px; }
+
+        .card { transition: transform .22s, box-shadow .22s; }
+        .card:hover { transform: translateY(-5px); }
+
+        .mob-bar { display: none; position: fixed; bottom: 0; left: 0; width: 100%; z-index: 998; background: #fff; padding: 12px 16px; box-shadow: 0 -4px 18px rgba(0,0,0,.1); border-top: 2px solid #e5edff; }
+
+        @media (max-width: 1024px) {
+          .hero-grid { padding: 48px 32px 44px; gap: 36px; grid-template-columns: 1fr 370px; }
+          .hl { font-size: 58px; }
+          .g5 { grid-template-columns: repeat(3,1fr); }
+        }
+
+        @media (max-width: 768px) {
+          .nav { padding: 10px 16px; }
+          .nav-desk-btn { display: none !important; }
+          .hero { padding-top: 64px; }
+          .hero-grid { grid-template-columns: 1fr !important; padding: 28px 16px 36px !important; gap: 28px !important; }
+          .hero-left { text-align: center; }
+          .hl { font-size: 42px; }
+          .badge-row { justify-content: center; }
+          .cd-row { justify-content: center; }
+          .hero-ctas { flex-direction: column; align-items: center; gap: 12px !important; }
+          .hero-checks { justify-content: center; flex-wrap: wrap; gap: 10px !important; }
+          .fcard { border-radius: 18px; padding: 36px 20px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+          .stats { padding: 16px; gap: 6px; }
+          .stats .snum { font-size: 28px !important; }
+          .stats .slbl { font-size: 11px !important; }
+          .sec { padding: 52px 16px; }
+          .st { font-size: 30px; }
+          .sec-hd { margin-bottom: 32px; }
+          .g3 { grid-template-columns: 1fr !important; gap: 16px; }
+          .g4 { grid-template-columns: 1fr !important; gap: 14px; }
+          .g5 { grid-template-columns: repeat(2,1fr) !important; gap: 12px; }
+          .mob-bar { display: block; }
+          footer { padding-bottom: 88px !important; }
+        }
+
+        @media (max-width: 380px) {
+          .hl { font-size: 34px; }
+          .st { font-size: 26px; }
+          .g5 { grid-template-columns: 1fr !important; }
+          .badge-item { min-width: 90px; padding: 10px 14px; }
+          .cd-box { min-width: 55px; padding: 8px 10px; }
+          .fcard { padding: 32px 14px 20px; }
+        }
+      `}</style>
+
+      <div className="app">
+
+        {/* ── NAV ── */}
+        <nav className={"nav" + (scrolled ? " solid" : "")}>
+          <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+            <div>
+              <a href="https://vignanschools.org" target="_blank" rel="noopener noreferrer">
+                <img src="/3b-Round-corner b.png" style={{ width:"100px", height:"36px", objectFit:"contain" }} />
+              </a>
             </div>
-            <button type="submit" className="btn submit" disabled={loading}>{loading ? "Sending registration..." : "Submit Registration →"}</button>
-            {error && <div className="form-message bad" role="alert">{error}</div>}{status && <div className="form-message ok" role="status">{status}</div>}
-            <p className="legal-note">Scholarship benefits are subject to the school's eligibility rules, assessment and applicable terms. Contact admissions for confirmation.</p>
-          </form>
+          </div>
+          <button className="btn-o pulse nav-desk-btn" onClick={goForm} style={{ fontSize:13, padding:"10px 22px" }}>
+            Register free
+          </button>
+        </nav>
+
+        {/* ── HERO ── */}
+        <section className="hero">
+          <div className="hero-grid">
+            <div className="hero-left">
+              <div style={{ marginBottom:16 }}>
+                <span style={{ display:"inline-flex", alignItems:"center", gap:6, background:"rgba(251,191,36,.18)", border:"1px solid rgba(251,191,36,.4)", borderRadius:50, padding:"6px 14px" }}>
+                  <span>🗓️</span>
+                  <span style={{ fontSize:12, fontWeight:700, color:"#fcd34d" }}>Sunday, 6 December · 4 Locations</span>
+                </span>
+              </div>
+
+              <h1 className="hl" style={{ marginBottom:16 }}>
+                Vignan's<br />
+                <span style={{ color:"#fbbf24" }}>Scholarship</span><br />
+                DRIVE
+              </h1>
+
+              <p style={{ fontSize:16, color:"rgba(255,255,255,.88)", lineHeight:1.7, marginBottom:22, maxWidth:500 }}>
+                A chance for your child to shine. Explore <strong style={{ color:"#fbbf24" }}>full fee waivers, partial scholarships and fee benefits</strong> for eligible students. <strong style={{ color:"#4ade80" }}>Registration is free.</strong>
+              </p>
+
+              <div className="badge-row">
+                {[
+                  { s:"FULL", l:"Fee Waiver", bg:"linear-gradient(135deg,#f59e0b,#fbbf24)", c:"#1a1a2e" },
+                  { s:"PARTIAL", l:"Scholarship", bg:"linear-gradient(135deg,#10b981,#34d399)", c:"#1a1a2e" },
+                  { s:"FEE", l:"Benefits", bg:"linear-gradient(135deg,#8b5cf6,#a78bfa)", c:"#fff" },
+                ].map((r) => (
+                  <div key={r.s} className="badge-item" style={{ background:r.bg }}>
+                    <div style={{ fontFamily:"'Bebas Neue'", fontSize:28, color:r.c, lineHeight:1 }}>{r.s}</div>
+                    <div style={{ fontSize:11, fontWeight:800, color:r.c, marginTop:2 }}>{r.l}</div>
+                  </div>
+                ))}
+              </div>
+
+             
+
+              <div className="hero-ctas" style={{ display:"flex", gap:16, alignItems:"center", flexWrap:"wrap" }}>
+                <button className="btn-o pulse" onClick={goForm} style={{ fontSize:15, padding:"14px 32px" }}>Register your child</button>
+                <div className="hero-checks" style={{ display:"flex", gap:14, color:"rgba(255,255,255,.8)", fontSize:13 }}>
+                  <span><span style={{ color:"#4ade80" }}>✓</span> Free registration</span>
+                  <span><span style={{ color:"#4ade80" }}>✓</span> Quick enquiry form</span>
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT – FORM */}
+            <div id="reg-form" className="fcard">
+              <div style={{ position:"absolute", top:-14, left:"50%", transform:"translateX(-50%)", background:"#f05a28", color:"#fff", borderRadius:50, padding:"6px 20px", fontSize:12, fontWeight:800, whiteSpace:"nowrap", boxShadow:"0 4px 12px rgba(0,0,0,.12)" }}>
+                Free registration
+              </div>
+
+              {!submitted ? (
+                <>
+                  <h3 style={{ fontFamily:"'Bebas Neue'", fontSize:24, color:"#1a56db", textAlign:"center", marginBottom:4 }}>Register Your Child</h3>
+                  <p style={{ fontSize:13, color:"#6b7280", textAlign:"center", marginBottom:18 }}>Scholarship Drive · 6 December 2026</p>
+                  <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+                    <input className="fi" placeholder="Student's Full Name *" value={form.name} onChange={e => setForm({...form, name:e.target.value})} />
+                    <input className="fi" placeholder="Parent's Name" value={form.parent} onChange={e => setForm({...form, parent:e.target.value})} />
+                    <input className="fi" type="tel" placeholder="Mobile Number *" value={form.phone} onChange={e => setForm({...form, phone:e.target.value})} />
+                    <select className="fi" value={form.grade} onChange={e => setForm({...form, grade:e.target.value})}>
+                      <option value="">Select Grade *</option>
+                      {["Grade 1","Grade 2","Grade 3","Grade 4","Grade 5","Grade 6","Grade 7","Grade 8","Grade 9"].map(g => <option key={g}>{g}</option>)}
+                    </select>
+                    <select className="fi" value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })}>
+                      <option value="">Select Branch *</option>
+                      {BRANCHES.map((b) => (
+                        <option key={b.full} value={b.name}>{b.full}</option>
+                      ))}
+                    </select>
+                    <button className="btn-b" onClick={submit} disabled={loading} style={{ fontSize:15, padding:"14px", marginTop:4 }}>
+                      {loading ? (<><span className="spinner"></span>Submitting...</>) : ("Submit Registration")}
+                    </button>
+                  </div>
+                  <p style={{ fontSize:11, color:"#9ca3af", textAlign:"center", marginTop:10 }}>🔒 Your information is safe with us.</p>
+                  <strong><p style={{ fontSize:11, color:"#9ca3af", textAlign:"center", marginTop:10 }}>Note: This scholarship test is available only in these branches, not in all Vignan branches.</p></strong>
+                </>
+              ) : (
+                <div style={{ textAlign:"center", padding:"16px 0" }}>
+                  <div style={{ fontSize:52, marginBottom:10 }}>✓</div>
+                  <h3 style={{ fontFamily:"'Bebas Neue'", fontSize:26, color:"#1a56db", marginBottom:8 }}>Details Submitted</h3>
+                  <p style={{ color:"#4b5563", fontSize:15, lineHeight:1.65 }}>
+                    Thank you, <strong>{form.name}</strong>!<br />We have received your details for <strong>{form.phone}</strong>.
+                  </p>
+                  <div style={{ marginTop:16, background:"#f0f4ff", borderRadius:12, padding:16 }}>
+                    <div style={{ fontWeight:800, color:"#1a56db" }}>6 December 2026</div>
+                    <div style={{ color:"#6b7280", fontSize:14, marginTop:4 }}>Branch: {form.branch}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Stats bar */}
+          <div className="stats">
+            {[["06 DEC","Scholarship Drive"],["4","Locations"],["49+","Years of Excellence"],["FREE","Registration"]].map(([n,l]) => (
+              <div key={l} style={{ textAlign:"center" }}>
+                <div className="snum" style={{ fontFamily:"'Bebas Neue'", fontSize:34, color:"#fbbf24" }}>{n}</div>
+                <div className="slbl" style={{ fontSize:12, color:"rgba(255,255,255,.65)" }}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── SCHOLARSHIP REWARDS ── */}
+        <section className="sec" style={{ background:"#fff" }}>
+          <div className="sec-in">
+            <div className="sec-hd">
+              <div className="pill-b">SCHOLARSHIP STRUCTURE</div>
+              <span className="st" style={{ color:"#1a1a2e" }}>Scholarship Opportunities</span>
+              <p style={{ color:"#6b7280", fontSize:15, maxWidth:440, margin:"10px auto 0", lineHeight:1.65 }}>
+                Scholarship benefits will depend on the student’s performance and applicable school terms.
+              </p>
+            </div>
+            <div className="g3">
+              {[
+                { pct:"FULL", label:"Full Fee Waiver", desc:"For outstanding achievers, subject to eligibility and scholarship terms.", icon:"★", grad:"linear-gradient(135deg,#f59e0b,#fbbf24)", tag:"TOP ACHIEVERS" },
+                { pct:"PARTIAL", label:"Partial Scholarship", desc:"Support for deserving students based on assessment performance.", icon:"✦", grad:"linear-gradient(135deg,#1a56db,#3b82f6)", tag:"MERIT-BASED" },
+                { pct:"BENEFITS", label:"Fee Benefits", desc:"Additional fee benefits may apply as per the scholarship policy.", icon:"✓", grad:"linear-gradient(135deg,#8b5cf6,#a78bfa)", tag:"ELIGIBLE STUDENTS" },
+              ].map(r => (
+                <div key={r.pct} className="card" style={{ borderRadius:20, overflow:"hidden", boxShadow:"0 6px 28px rgba(0,0,0,.09)" }}>
+                  <div style={{ background:r.grad, padding:"28px 20px", textAlign:"center" }}>
+                    <div style={{ fontSize:40 }}>{r.icon}</div>
+                    <div style={{ fontFamily:"'Bebas Neue'", fontSize:56, color:"#fff", lineHeight:1 }}>{r.pct}</div>
+                    <div style={{ background:"rgba(255,255,255,.22)", borderRadius:50, padding:"4px 12px", display:"inline-block", fontSize:11, fontWeight:800, color:"#fff", letterSpacing:1, marginTop:6 }}>{r.tag}</div>
+                  </div>
+                  <div style={{ padding:"20px 22px 24px", background:"#fff" }}>
+                    <h3 style={{ fontWeight:800, fontSize:16, color:"#1a1a2e", marginBottom:6 }}>{r.label}</h3>
+                    <p style={{ color:"#6b7280", fontSize:14, lineHeight:1.6 }}>{r.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── BRANCHES ── */}
+        <section className="sec" style={{ background:"#f0f4ff" }}>
+          <div className="sec-in">
+            <div className="sec-hd">
+              <div className="pill-b">PARTICIPATING CAMPUSES</div>
+              <span className="st" style={{ color:"#1a1a2e" }}>Choose Your Nearest Campus</span>
+              <strong><span style={{ color:"#1a1a2e", fontSize:"12px" }}>Note: This scholarship test is available only in these branches, not in all Vignan branches.</span></strong>
+            </div>
+            <div className="g4">
+              {BRANCHES.map(b => (
+                <div key={b.name} className="card" style={{ background:"#fff", borderRadius:18, overflow:"hidden", boxShadow:"0 4px 20px rgba(0,0,0,.07)" }}>
+                  <div style={{ background:"linear-gradient(135deg,#1a56db,#0a1f6e)", padding:"24px 16px", textAlign:"center" }}>
+                    <div style={{ fontSize:32, marginBottom:6 }}>🏫</div>
+                    <h3 style={{ color:"#fff", fontWeight:800, fontSize:13, lineHeight:1.4 }}>{b.full}</h3>
+                  </div>
+                  <div style={{ padding:16 }}>
+                    <div style={{ display:"flex", gap:6, marginBottom:8, alignItems:"flex-start" }}>
+                      <span style={{ flexShrink:0, fontSize:13 }}>📍</span>
+                      <p style={{ fontSize:12, color:"#6b7280", lineHeight:1.5 }}>{b.address}</p>
+                    </div>
+                    <div style={{ display:"flex", gap:6, marginBottom:12, alignItems:"center" }}>
+                      <span style={{ fontSize:13 }}>📞</span>
+                      <a href={"tel:"+b.phone} style={{ fontSize:13, color:"#1a56db", fontWeight:700, textDecoration:"none" }}>{b.phone}</a>
+                    </div>
+
+                    {/* ✅ QR Code - Location Scanner */}
+                    <div style={{ textAlign:"center", marginBottom:12 }}>
+                      <p style={{ fontSize:11, color:"#9ca3af", marginBottom:6 }}>📍 Scan for Location</p>
+                      <img
+                        src={b.qr}
+                        alt={b.name + " location QR"}
+                        style={{ width:"110px", height:"110px", borderRadius:8, border:"1px solid #e5edff", objectFit:"contain" }}
+                      />
+                    </div>
+
+                    <button className="btn-b" onClick={goForm} style={{ fontSize:13, padding:"10px" }}>
+                      Choose {b.name} →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── ABOUT ── */}
+        <section className="sec" style={{ background:"linear-gradient(150deg,#0a1f6e,#1a56db)" }}>
+          <div className="sec-in" style={{ textAlign:"center" }}>
+            <div className="pill-w">OUR LEGACY</div>
+            <span className="st" style={{ color:"#fff", marginBottom:12, display:"block" }}>
+              <span style={{ color:"#fbbf24" }}>49+ Years</span> of Excellence
+            </span>
+            <p style={{ fontSize:15, color:"rgba(255,255,255,.84)", lineHeight:1.7, maxWidth:520, margin:"10px auto 32px" }}>
+              Vignan Schools has been shaping young minds for over four decades with academic excellence, modern learning, and character development.
+            </p>
+            <div className="g5">
+              {[
+                ["🏆","49+ Years","Trusted Legacy"],
+                ["👨‍🏫","Expert Faculty","Digital Classrooms"],
+                ["🔬","IIT-JEE / NEET","Foundation Programs"],
+                ["🏅","Safe Campus","Disciplined Environment"],
+                ["⚽","Sports + Academics","All-Round Growth"],
+              ].map(([icon,t,s]) => (
+                <div key={t} style={{ background:"rgba(255,255,255,.1)", borderRadius:14, padding:"18px 12px", border:"1px solid rgba(255,255,255,.14)", textAlign:"center" }}>
+                  <div style={{ fontSize:26, marginBottom:7 }}>{icon}</div>
+                  <div style={{ fontWeight:800, fontSize:13, color:"#fff", marginBottom:3 }}>{t}</div>
+                  <div style={{ fontSize:11, color:"rgba(255,255,255,.65)" }}>{s}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── TESTIMONIALS ── */}
+        <section className="sec" style={{ background:"#fff" }}>
+          <div className="sec-in">
+            <div className="sec-hd">
+              <div className="pill-b">HOW IT WORKS</div>
+              <span className="st" style={{ color:"#1a1a2e" }}>Three Simple Steps</span>
+            </div>
+            <div className="g3">
+              {TESTIMONIALS.map(t => (
+                <div key={t.name} className="card" style={{ background:"#f8faff", borderRadius:18, padding:24, border:"1px solid #e0eaff", position:"relative", boxShadow:"0 3px 14px rgba(0,0,0,.05)" }}>
+                  <div style={{ fontSize:44, color:"#dbeafe", position:"absolute", top:10, right:14, fontFamily:"Georgia", lineHeight:1 }}>"</div>
+                  <p style={{ color:"#374151", lineHeight:1.75, fontSize:14, marginBottom:16 }}>{t.text}</p>
+                  <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                    <div style={{ width:42, height:42, borderRadius:"50%", background:"linear-gradient(135deg,#1a56db,#0a1f6e)", display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontWeight:900, fontSize:14, flexShrink:0 }}>{t.initials}</div>
+                    <div>
+                      <div style={{ fontWeight:800, fontSize:14, color:"#1a1a2e" }}>{t.name}</div>
+                      <div style={{ fontSize:12, color:"#9ca3af" }}>{t.grade}</div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ── */}
+        <section className="sec" style={{ background:"#f0f4ff" }}>
+          <div style={{ maxWidth:680, margin:"0 auto" }}>
+            <div className="sec-hd">
+              <div className="pill-b">FAQ</div>
+              <span className="st" style={{ color:"#1a1a2e" }}>Frequently Asked Questions</span>
+            </div>
+            <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+              {FAQS.map((f,i) => (
+                <div key={i} style={{ background:"#fff", borderRadius:14, overflow:"hidden", boxShadow:"0 2px 10px rgba(0,0,0,.05)", border:openFaq===i?"2px solid #1a56db":"2px solid transparent", transition:"border-color .2s" }}>
+                  <button onClick={() => setOpenFaq(openFaq===i ? null : i)}
+                    style={{ width:"100%", padding:"16px 18px", background:"none", border:"none", display:"flex", justifyContent:"space-between", alignItems:"center", cursor:"pointer", fontFamily:"var(--font)", gap:8 }}>
+                    <span style={{ fontWeight:700, fontSize:14, color:"#1a1a2e", textAlign:"left" }}>{f.q}</span>
+                    <span style={{ fontSize:22, color:"#1a56db", flexShrink:0, fontWeight:300, display:"inline-block", transform:openFaq===i?"rotate(45deg)":"rotate(0deg)", transition:"transform .25s ease" }}>+</span>
+                  </button>
+                  {openFaq===i && (
+                    <div style={{ padding:"0 18px 14px", borderTop:"1px solid #e5edff" }}>
+                      <div style={{ paddingTop:10, color:"#374151", fontSize:14, lineHeight:1.65 }}>✅ {f.a}</div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── FINAL CTA ── */}
+        <section className="sec" style={{ background:"#f05a28", textAlign:"center" }}>
+          <div style={{ maxWidth:600, margin:"0 auto" }}>
+            <h2 style={{ fontFamily:"'Bebas Neue'", fontSize:44, lineHeight:1.1, letterSpacing:1, color:"#fff", marginBottom:14 }}>
+              A Great Opportunity<br />For Your Child
+            </h2>
+            <p style={{ fontSize:16, color:"rgba(255,255,255,.9)", lineHeight:1.65, maxWidth:460, margin:"0 auto 28px" }}>
+              Give your child an opportunity to earn scholarship benefits. Register for the 6 December drive.
+            </p>
+            <button onClick={goForm} className="btn-o"
+              style={{ fontSize:18, padding:"16px 44px", background:"#fff", color:"#f97316", boxShadow:"0 10px 34px rgba(0,0,0,.18)" }}>
+              Register your child
+            </button>
+            <p style={{ marginTop:12, fontSize:12, color:"rgba(255,255,255,.65)" }}>
+              Scholarships are subject to eligibility and school terms.
+            </p>
+          </div>
+        </section>
+
+        {/* ── FOOTER ── */}
+        <footer style={{ background:"#0a1f6e", color:"rgba(255,255,255,.5)", textAlign:"center", padding:"22px 20px", fontSize:13 }}>
+          <div style={{ color:"rgba(255,255,255,.88)", fontWeight:800, marginBottom:4, fontSize:14 }}>Vignan Schools Hyderabad</div>
+          <div>ECIL · Patancheru · Medchal · Ghatkesar</div>
+          <div style={{ marginTop:4 }}>© 2026 Vignan Schools. All rights reserved.</div>
+        </footer>
+
+        {/* ── MOBILE STICKY BAR ── */}
+        <div className="mob-bar">
+          <button className="btn-o pulse" onClick={goForm} style={{ width:"100%", fontSize:15, padding:"14px" }}>
+            Register free · 6 December
+          </button>
         </div>
-      </section>
 
-      <section className="section"><div className="wrap"><div className="center"><span className="eyebrow">Questions & answers</span><h2 className="section-title">Good to know before you register</h2></div><div className="faq-list">{FAQS.map((f,i)=><div className="faq" key={f.q}><button type="button" aria-expanded={openFaq===i} onClick={()=>setOpenFaq(openFaq===i?-1:i)}><span>{f.q}</span><span aria-hidden="true">{openFaq===i?'−':'+'}</span></button>{openFaq===i&&<p>{f.a}</p>}</div>)}</div></div></section>
-    </main>
-
-    <footer className="footer"><div className="wrap footer-inner"><span>© 2026 Vignan Schools Hyderabad. Patancheru · Medchal · ECIL · Ghatkesar.</span><span>Admissions help: <a href={`tel:+91${PHONE}`}>{PHONE}</a> &nbsp; | &nbsp; <a href="https://vignanschools.org/">vignanschools.org</a></span></div></footer>
-    <div className="mobile-cta"><button type="button" className="btn" onClick={()=>goForm()}>Register for Scholarship Drive →</button></div>
-  </div>;
+      </div>
+    </>
+  );
 }
